@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Music Player</title>
+
+  <style>
+    body {
+      height:100vh;
+      margin:0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #1db954 0%, #121212 100%);
+      color: #fff;
+      display:flex;
+      justify-content:center;
+      align-items:flex-start;    
+      padding-top:60px;            
+    }
+
+    #player-box {
+      background: rgba(30,30,30,0.85);
+      padding: 25px;
+      border-radius: 20px;
+      width: 420px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+    }
+
+    h1 {
+      text-align:center;
+      margin-top:0;
+      margin-bottom:20px;
+      font-size:28px;
+    }
+
+    #playlist {
+      list-style: none;
+      padding: 0;
+      max-height: 220px;
+      overflow-y: auto;
+      margin: 0 0 15px;
+    }
+    #playlist li {
+      padding: 10px;
+      border-bottom: 1px solid #333;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    #playlist li:hover { background: rgba(255,255,255,0.08);}
+    #playlist li.active {
+      background: #1db954;
+      color: #000;
+      font-weight: bold;
+    }
+
+    audio {
+      width: 100%;
+      margin: 10px 0;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 5px;
+    }
+    .controls button {
+      background: #1db954;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 50px;
+      cursor: pointer;
+      font-size: 15px;
+      color: #000;
+      font-weight: bold;
+      transition: background 0.2s;
+    }
+    .controls button:hover {
+      background: #1ed760;
+    }
+
+    #volume {
+      width: 100%;
+      margin-top: 6px;
+    }
+
+    .add-form {
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .add-form input[type=text] {
+      padding: 8px;
+      border-radius: 6px;
+      border: none;
+    }
+    .add-form input[type=file] {
+      color: #ccc;
+    }
+    .add-form button {
+      background: #1db954;
+      border: none;
+      padding: 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      color: #000;
+      transition: background 0.2s;
+    }
+    .add-form button:hover {
+      background: #1ed760;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="player-box">
+    <h1>Music Player</h1>
+
+    <ul id="playlist"></ul>
+
+    <audio id="audio" controls></audio>
+
+    <div class="controls">
+      <button id="prev">⏮ Prev</button>
+      <button id="playpause">▶ Play</button>
+      <button id="next">⏭ Next</button>
+    </div>
+
+    <input type="range" id="volume" min="0" max="1" step="0.05" value="0.5" />
+
+    <form id="add-form" class="add-form">
+      <input type="text" id="newTitle" placeholder="Song Title" required />
+      <input type="text" id="newArtist" placeholder="Artist" required />
+      <input type="text" id="newCategory" placeholder="Category" />
+      <input type="file" id="newFile" accept="audio/*" required />
+      <button type="submit">➕ Add Song</button>
+    </form>
+  </div>
+
+  <script>
+    const songs = [
+      {
+        title: "Song One",
+        artist: "Artist A",
+        url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+        category: "Pop"
+      },
+      {
+        title: "Song Two",
+        artist: "Artist B",
+        url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+        category: "Rock"
+      }
+    ];
+
+    const playlistEl = document.getElementById("playlist");
+    const audio = document.getElementById("audio");
+    const playPauseBtn = document.getElementById("playpause");
+    const prevBtn = document.getElementById("prev");
+    const nextBtn = document.getElementById("next");
+    const volumeControl = document.getElementById("volume");
+    const addForm = document.getElementById("add-form");
+    const newTitle = document.getElementById("newTitle");
+    const newArtist = document.getElementById("newArtist");
+    const newCategory = document.getElementById("newCategory");
+    const newFile = document.getElementById("newFile");
+
+    let currentIndex = 0;
+    let isPlaying = false;
+
+    function loadPlaylist() {
+      playlistEl.innerHTML = "";
+      songs.forEach((song, idx) => {
+        const li = document.createElement("li");
+        li.textContent = `${song.title} - ${song.artist} [${song.category}]`;
+        li.addEventListener("click", () => {
+          currentIndex = idx;
+          loadSong();
+          playSong();
+        });
+        playlistEl.appendChild(li);
+      });
+      highlightCurrent();
+    }
+
+    function loadSong() {
+      audio.src = songs[currentIndex].url;
+      document.title = "Playing: " + songs[currentIndex].title;
+      highlightCurrent();
+    }
+
+    function playSong() {
+      if (!audio.src) return;
+      audio.play();
+      isPlaying = true;
+      playPauseBtn.textContent = "⏸ Pause";
+    }
+
+    function pauseSong() {
+      audio.pause();
+      isPlaying = false;
+      playPauseBtn.textContent = "▶ Play";
+    }
+
+    function highlightCurrent() {
+      const items = playlistEl.querySelectorAll("li");
+      items.forEach(item => item.classList.remove("active"));
+      if (items[currentIndex]) items[currentIndex].classList.add("active");
+    }
+
+    function nextSong() {
+      currentIndex = (currentIndex + 1) % songs.length;
+      loadSong();
+      playSong();
+    }
+
+    function prevSong() {
+      currentIndex = (currentIndex - 1 + songs.length) % songs.length;
+      loadSong();
+      playSong();
+    }
+
+    // Events
+    playPauseBtn.addEventListener("click", () => {
+      if (isPlaying) pauseSong();
+      else playSong();
+    });
+    nextBtn.addEventListener("click", nextSong);
+    prevBtn.addEventListener("click", prevSong);
+    audio.addEventListener("ended", nextSong);
+    volumeControl.addEventListener("input", () => {
+      audio.volume = volumeControl.value;
+    });
+
+    // Add new song
+    addForm.addEventListener("submit", e => {
+      e.preventDefault();
+      if (!newFile.files.length) return;
+      const file = newFile.files[0];
+      const blobUrl = URL.createObjectURL(file);
+      const newSong = {
+        title: newTitle.value,
+        artist: newArtist.value,
+        url: blobUrl,
+        category: newCategory.value
+      };
+      songs.push(newSong);
+      loadPlaylist();
+      currentIndex = songs.length - 1;
+      loadSong();
+      playSong();
+      addForm.reset();
+    });
+
+    loadPlaylist();
+    loadSong();
+    audio.volume = volumeControl.value;
+  </script>
+</body>
+</html>
